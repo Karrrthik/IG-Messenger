@@ -74,12 +74,90 @@ struct InstagramWebView: UIViewRepresentable {
                 nav a[href*="reels"] {
                     display: none !important;
                 }
+                
+                /* Explore page customization */
+                body[data-explore-blocked] article,
+                body[data-explore-blocked] main > div > div > div:not(:first-child) {
+                    display: none !important;
+                }
+                
+                #explore-blocked-message {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    height: 60vh;
+                    font-size: 32px;
+                    font-weight: bold;
+                    color: #262626;
+                    text-align: center;
+                }
             `;
             document.head.appendChild(style);
         })();
         """
         
-        let combinedScript = preventFullscreen + "\n" + hideReelsCSS
+        // Block explore page content
+        let blockExploreContent = """
+        (function() {
+            function hideExplorePosts() {
+                if (window.location.pathname.includes('/explore')) {
+                    document.body.setAttribute('data-explore-blocked', 'true');
+                    
+                    // Hide all articles and post grids
+                    document.querySelectorAll('article').forEach(function(el) {
+                        el.style.display = 'none';
+                    });
+                    
+                    // Hide post thumbnails (various selectors for Instagram's structure)
+                    document.querySelectorAll('main a[href^="/p/"], main a[href^="/reel/"]').forEach(function(link) {
+                        var parent = link.closest('div');
+                        if (parent) {
+                            parent.style.display = 'none';
+                        }
+                    });
+                    
+                    // Add message if not already present
+                    if (!document.getElementById('explore-blocked-message')) {
+                        var message = document.createElement('div');
+                        message.id = 'explore-blocked-message';
+                        message.textContent = 'ONLY FOR SEARCH';
+                        
+                        var main = document.querySelector('main');
+                        if (main) {
+                            main.appendChild(message);
+                        }
+                    }
+                } else {
+                    document.body.removeAttribute('data-explore-blocked');
+                    var message = document.getElementById('explore-blocked-message');
+                    if (message) {
+                        message.remove();
+                    }
+                }
+            }
+            
+            // Run immediately and repeatedly to catch delayed content
+            hideExplorePosts();
+            setTimeout(hideExplorePosts, 500);
+            setTimeout(hideExplorePosts, 1000);
+            setTimeout(hideExplorePosts, 2000);
+            setTimeout(hideExplorePosts, 3000);
+            
+            // Watch for any DOM changes and re-hide
+            var observer = new MutationObserver(function(mutations) {
+                if (window.location.pathname.includes('/explore')) {
+                    hideExplorePosts();
+                }
+            });
+            
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true
+            });
+        })();
+        """
+        
+        let combinedScript = preventFullscreen + "\n" + hideReelsCSS + "\n" + blockExploreContent
         let userScript = WKUserScript(source: combinedScript, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
         configuration.userContentController.addUserScript(userScript)
         
@@ -162,12 +240,83 @@ struct InstagramWebView: UIViewRepresentable {
                     nav a[href*="reels"] {
                         display: none !important;
                     }
+                    
+                    body[data-explore-blocked] article,
+                    body[data-explore-blocked] main > div > div > div:not(:first-child) {
+                        display: none !important;
+                    }
+                    
+                    #explore-blocked-message {
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        height: 60vh;
+                        font-size: 32px;
+                        font-weight: bold;
+                        color: #262626;
+                        text-align: center;
+                    }
                 `;
                 document.head.appendChild(style);
             })();
             """
             
-            webView.evaluateJavaScript(preventFullscreen + "\n" + hideReelsCSS, completionHandler: nil)
+            let blockExploreContent = """
+            (function() {
+                function hideExplorePosts() {
+                    if (window.location.pathname.includes('/explore')) {
+                        document.body.setAttribute('data-explore-blocked', 'true');
+                        
+                        document.querySelectorAll('article').forEach(function(el) {
+                            el.style.display = 'none';
+                        });
+                        
+                        document.querySelectorAll('main a[href^="/p/"], main a[href^="/reel/"]').forEach(function(link) {
+                            var parent = link.closest('div');
+                            if (parent) {
+                                parent.style.display = 'none';
+                            }
+                        });
+                        
+                        if (!document.getElementById('explore-blocked-message')) {
+                            var message = document.createElement('div');
+                            message.id = 'explore-blocked-message';
+                            message.textContent = 'ONLY FOR SEARCH';
+                            
+                            var main = document.querySelector('main');
+                            if (main) {
+                                main.appendChild(message);
+                            }
+                        }
+                    } else {
+                        document.body.removeAttribute('data-explore-blocked');
+                        var message = document.getElementById('explore-blocked-message');
+                        if (message) {
+                            message.remove();
+                        }
+                    }
+                }
+                
+                hideExplorePosts();
+                setTimeout(hideExplorePosts, 500);
+                setTimeout(hideExplorePosts, 1000);
+                setTimeout(hideExplorePosts, 2000);
+                setTimeout(hideExplorePosts, 3000);
+                
+                var observer = new MutationObserver(function(mutations) {
+                    if (window.location.pathname.includes('/explore')) {
+                        hideExplorePosts();
+                    }
+                });
+                
+                observer.observe(document.body, {
+                    childList: true,
+                    subtree: true
+                });
+            })();
+            """
+            
+            webView.evaluateJavaScript(preventFullscreen + "\n" + hideReelsCSS + "\n" + blockExploreContent, completionHandler: nil)
         }
     }
 }
