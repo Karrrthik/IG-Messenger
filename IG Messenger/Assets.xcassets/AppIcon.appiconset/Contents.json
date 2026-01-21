@@ -1,6 +1,7 @@
 {
   "images" : [
     {
+      "filename" : "IG Messenger logo.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -12,6 +13,7 @@
           "value" : "dark"
         }
       ],
+      "filename" : "IG Messenger logo 1.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
