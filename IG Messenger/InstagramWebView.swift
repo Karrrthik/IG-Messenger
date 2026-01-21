@@ -99,20 +99,30 @@ struct InstagramWebView: UIViewRepresentable {
         // Block explore page content
         let blockExploreContent = """
         (function() {
+            var hiddenElements = [];
+            
             function hideExplorePosts() {
-                if (window.location.pathname.includes('/explore')) {
+                if (window.location.pathname === '/explore/' || window.location.pathname === '/explore') {
                     document.body.setAttribute('data-explore-blocked', 'true');
                     
-                    // Hide all articles and post grids
-                    document.querySelectorAll('article').forEach(function(el) {
-                        el.style.display = 'none';
+                    // Target only explore grid items specifically
+                    document.querySelectorAll('main article').forEach(function(el) {
+                        if (!el.hasAttribute('data-hidden-by-script')) {
+                            el.setAttribute('data-hidden-by-script', 'true');
+                            el.style.display = 'none';
+                            hiddenElements.push(el);
+                        }
                     });
                     
-                    // Hide post thumbnails (various selectors for Instagram's structure)
+                    // Hide post thumbnail links in explore
                     document.querySelectorAll('main a[href^="/p/"], main a[href^="/reel/"]').forEach(function(link) {
-                        var parent = link.closest('div');
-                        if (parent) {
-                            parent.style.display = 'none';
+                        if (window.location.pathname.startsWith('/explore')) {
+                            var parent = link.closest('div');
+                            if (parent && !parent.hasAttribute('data-hidden-by-script')) {
+                                parent.setAttribute('data-hidden-by-script', 'true');
+                                parent.style.display = 'none';
+                                hiddenElements.push(parent);
+                            }
                         }
                     });
                     
@@ -128,7 +138,15 @@ struct InstagramWebView: UIViewRepresentable {
                         }
                     }
                 } else {
+                    // Restore hidden elements when leaving explore
                     document.body.removeAttribute('data-explore-blocked');
+                    
+                    hiddenElements.forEach(function(el) {
+                        el.removeAttribute('data-hidden-by-script');
+                        el.style.display = '';
+                    });
+                    hiddenElements = [];
+                    
                     var message = document.getElementById('explore-blocked-message');
                     if (message) {
                         message.remove();
@@ -136,16 +154,16 @@ struct InstagramWebView: UIViewRepresentable {
                 }
             }
             
-            // Run immediately and repeatedly to catch delayed content
+            // Run on load
             hideExplorePosts();
             setTimeout(hideExplorePosts, 500);
             setTimeout(hideExplorePosts, 1000);
             setTimeout(hideExplorePosts, 2000);
             setTimeout(hideExplorePosts, 3000);
             
-            // Watch for any DOM changes and re-hide
+            // Watch for DOM changes but only hide if on explore page
             var observer = new MutationObserver(function(mutations) {
-                if (window.location.pathname.includes('/explore')) {
+                if (window.location.pathname === '/explore/' || window.location.pathname === '/explore') {
                     hideExplorePosts();
                 }
             });
@@ -263,18 +281,28 @@ struct InstagramWebView: UIViewRepresentable {
             
             let blockExploreContent = """
             (function() {
+                var hiddenElements = [];
+                
                 function hideExplorePosts() {
-                    if (window.location.pathname.includes('/explore')) {
+                    if (window.location.pathname === '/explore/' || window.location.pathname === '/explore') {
                         document.body.setAttribute('data-explore-blocked', 'true');
                         
-                        document.querySelectorAll('article').forEach(function(el) {
-                            el.style.display = 'none';
+                        document.querySelectorAll('main article').forEach(function(el) {
+                            if (!el.hasAttribute('data-hidden-by-script')) {
+                                el.setAttribute('data-hidden-by-script', 'true');
+                                el.style.display = 'none';
+                                hiddenElements.push(el);
+                            }
                         });
                         
                         document.querySelectorAll('main a[href^="/p/"], main a[href^="/reel/"]').forEach(function(link) {
-                            var parent = link.closest('div');
-                            if (parent) {
-                                parent.style.display = 'none';
+                            if (window.location.pathname.startsWith('/explore')) {
+                                var parent = link.closest('div');
+                                if (parent && !parent.hasAttribute('data-hidden-by-script')) {
+                                    parent.setAttribute('data-hidden-by-script', 'true');
+                                    parent.style.display = 'none';
+                                    hiddenElements.push(parent);
+                                }
                             }
                         });
                         
@@ -290,6 +318,13 @@ struct InstagramWebView: UIViewRepresentable {
                         }
                     } else {
                         document.body.removeAttribute('data-explore-blocked');
+                        
+                        hiddenElements.forEach(function(el) {
+                            el.removeAttribute('data-hidden-by-script');
+                            el.style.display = '';
+                        });
+                        hiddenElements = [];
+                        
                         var message = document.getElementById('explore-blocked-message');
                         if (message) {
                             message.remove();
@@ -304,7 +339,7 @@ struct InstagramWebView: UIViewRepresentable {
                 setTimeout(hideExplorePosts, 3000);
                 
                 var observer = new MutationObserver(function(mutations) {
-                    if (window.location.pathname.includes('/explore')) {
+                    if (window.location.pathname === '/explore/' || window.location.pathname === '/explore') {
                         hideExplorePosts();
                     }
                 });
@@ -313,6 +348,14 @@ struct InstagramWebView: UIViewRepresentable {
                     childList: true,
                     subtree: true
                 });
+                
+                var lastPath = window.location.pathname;
+                setInterval(function() {
+                    if (window.location.pathname !== lastPath) {
+                        lastPath = window.location.pathname;
+                        hideExplorePosts();
+                    }
+                }, 100);
             })();
             """
             
